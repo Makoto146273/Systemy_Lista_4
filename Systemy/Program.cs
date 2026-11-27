@@ -13,10 +13,6 @@ class Program
         int naruszeniaOk = UruchomSymulacje(true);
         int naruszeniaZle = UruchomSymulacje(false);
 
-        Console.WriteLine("\n=== PODSUMOWANIE ===");
-        Console.WriteLine("Reka za reke - naruszenia: " + naruszeniaOk);
-        Console.WriteLine("Zwolnij przed zajeciem - naruszenia: " + naruszeniaZle);
-
         Console.WriteLine("\n=== ODPOWIEDZI NA PYTANIA ===");
         Console.WriteLine("\n1. Jak watek kontrolny musi czytac stan, aby nie zglaszac falszywych naruszen?");
         Console.WriteLine("Musi odczytac spojna migawke (snapshot) pozycji wszystkich aut pod wspolna blokada (lock). Bez tego moglby odczytac pozycje poprzednika sprzed ruchu i nastepnika juz po ruchu, zglaszajac falszywe wyprzedzenie.");
