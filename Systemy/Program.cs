@@ -32,7 +32,13 @@ class Program
             Console.CursorVisible = false;
 
         int naruszeniaOk = UruchomTryb(Tryb.HandOverHand);
-        Thread.Sleep(500);
+
+        if (!Console.IsOutputRedirected)
+            Console.SetCursorPosition(0, 14);
+        Console.WriteLine("Nacisnij dowolny klawisz, aby uruchomic tryb BezHandOverHand...");
+        if (!Console.IsInputRedirected)
+            Console.ReadKey(true);
+
         int naruszeniaZle = UruchomTryb(Tryb.BezHandOverHand);
 
         if (!Console.IsOutputRedirected)
@@ -92,7 +98,7 @@ class Program
             watki[i].Name = "Auto-" + numerAuta.ToString("D2");
             watki[i].Start();
             if (i < liczbaAut - 1)
-                Thread.Sleep(20);
+                Thread.Sleep(200);
         }
 
         foreach (Thread watek in watki)
@@ -127,7 +133,7 @@ class Program
             }
             UstawKomunikat("Auto-" + numerAuta.ToString("D2") + " wjechalo na odcinek 0.");
             Renderuj();
-            Thread.Sleep(Random.Shared.Next(5, 31));
+            Thread.Sleep(Random.Shared.Next(50, 301));
 
             for (int cel = 1; cel < liczbaOdcinkow; cel++)
             {
@@ -171,7 +177,7 @@ class Program
 
                 UstawKomunikat("Auto-" + numerAuta.ToString("D2") + " na odcinku " + cel + ".");
                 Renderuj();
-                Thread.Sleep(Random.Shared.Next(5, 31));
+                Thread.Sleep(Random.Shared.Next(50, 301));
             }
 
             lock (stanLock)
