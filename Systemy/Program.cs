@@ -5,35 +5,23 @@ using System.Threading;
 
 class Program
 {
-    const int liczbaOdcinkow = 20;
-    const int liczbaAut = 10;
-
-    // Zmien tryb, aby porownac oba algorytmy.
+    const int liczbaOdcinkow = 20, liczbaAut = 10;
     enum Tryb
     {
         HandOverHand,
         BezHandOverHand
     }
 
+    // Zmien tryb na Tryb.BezHandOverHand
     static Tryb tryb = Tryb.HandOverHand;
 
     static int[] droga = new int[liczbaOdcinkow];
     static object[] blokady = new object[liczbaOdcinkow];
-
-    static bool[] wjechaly = new bool[liczbaAut];
-    static bool[] zjechaly = new bool[liczbaAut];
-
-    static object blokadaKonsoli = new object();
-    static object blokadaWjazdu = new object();
-
+    static bool[] wjechaly = new bool[liczbaAut], zjechaly = new bool[liczbaAut];
+    static object blokadaKonsoli = new object(), blokadaWjazdu = new object();
     static ManualResetEventSlim stop = new ManualResetEventSlim(false);
-
     static volatile bool kontrolerDziala = true;
-
-    static int kolejnyNumerWjazdu = 1;
-    static int zakonczoneAuta = 0;
-    static int naruszenia = 0;
-
+    static int kolejnyNumerWjazdu = 1, naruszenia = 0;
     static string komunikat = "Oczekiwanie na samochody...";
 
     static void Main()
@@ -43,23 +31,11 @@ class Program
         for (int i = 0; i < liczbaOdcinkow; i++)
             blokady[i] = new object();
 
-        Console.WriteLine("ZADANIE 3 - RUCH SAMOCHODOW");
-        Console.WriteLine("Tryb: " + tryb);
-        Console.WriteLine();
-
-        Console.WriteLine("1. Samochody przed wjazdem:");
-        Console.WriteLine();
-
-        Console.WriteLine("2. Droga:");
-        Console.WriteLine();
-
-        Console.WriteLine("3. Samochody po zjezdzie:");
-        Console.WriteLine();
-
-        Console.WriteLine("4. Ostatnie zdarzenie:");
-        Console.WriteLine();
-
-        Console.WriteLine();
+        Console.WriteLine("Tryb: " + tryb + "\n");
+        Console.WriteLine("Samochody przed wjazdem:\n\n");
+        Console.WriteLine("Droga:\n\n");
+        Console.WriteLine("Samochody po zjezdzie:\n\n");
+        Console.WriteLine("Ostatnie zdarzenie:\n\n\n");
 
         Renderuj();
 
@@ -70,17 +46,21 @@ class Program
 
         for (int i = 0; i < liczbaAut; i++)
         {
+            if (stop.Wait(200))
+                break;
+
             int numerAuta = i + 1;
 
             watki[i] = new Thread(() => Przemieszczaj(numerAuta));
             watki[i].Name = "Auto-" + numerAuta.ToString("D2");
             watki[i].Start();
-
-            Thread.Sleep(20);
         }
 
         foreach (Thread watek in watki)
-            watek.Join();
+        {
+            if (watek != null)
+                watek.Join();
+        }
 
         kontrolerDziala = false;
         kontroler.Join();
@@ -88,8 +68,8 @@ class Program
         if (stop.IsSet)
         {
             Console.SetCursorPosition(0, 13);
-            Console.WriteLine("BLAD: Naruszono niezmiennik! Program zostal zatrzymany.");
-            Console.WriteLine("Nacisnij dowolny klawisz, aby zakonczyc...");
+            Console.WriteLine("BLAD! Program zostal zatrzymany.");
+            Console.WriteLine("Nacisnij dowolny klawisz...");
             Console.ReadKey(true);
         }
         else
@@ -98,15 +78,11 @@ class Program
             Renderuj();
 
             Console.SetCursorPosition(0, 13);
-            Console.WriteLine("Wszystkie samochody zakonczyly ruch.");
-            Console.WriteLine("Liczba naruszen: " + naruszenia);
-            Console.WriteLine("Nacisnij dowolny klawisz...");
-            Console.ReadKey(true);
+            Console.WriteLine("Liczba naruszen: " + naruszenia + "   ");
         }
 
         Console.CursorVisible = true;
     }
-
     static void Przemieszczaj(int numerAuta)
     {
         Random random = Random.Shared;
@@ -114,10 +90,9 @@ class Program
 
         while (pozycja < liczbaOdcinkow - 1 && !stop.IsSet)
         {
-            if (stop.Wait(random.Next(5, 31)))
+            if (stop.Wait(random.Next(100, 301)))
                 return;
 
-            // Wjazd na droge w kolejnosci numerow samochodow.
             if (pozycja == -1)
             {
                 bool wjechano = false;
@@ -174,7 +149,6 @@ class Program
 
             if (tryb == Tryb.HandOverHand)
             {
-                // Najpierw blokujemy zrodlo, potem cel.
                 bool blokadaZrodla = false;
                 bool blokadaCelu = false;
 
@@ -203,7 +177,6 @@ class Program
             }
             else
             {
-                // Najpierw zwalniamy aktualny odcinek.
                 bool blokadaZrodla = false;
 
                 try
@@ -219,11 +192,9 @@ class Program
                         Monitor.Exit(blokady[zrodlo]);
                 }
 
-                // Okres bez blokady.
-                if (stop.Wait(random.Next(5, 31)))
+                if (stop.Wait(random.Next(100, 301)))
                     return;
 
-                // Proba zajecia nastepnego odcinka.
                 while (!przesunieto && !stop.IsSet)
                 {
                     bool blokadaCelu = false;
@@ -245,7 +216,7 @@ class Program
                             Monitor.Exit(blokady[cel]);
                     }
 
-                    if (!przesunieto && stop.Wait(random.Next(5, 31)))
+                    if (!przesunieto && stop.Wait(random.Next(100, 301)))
                         return;
                 }
             }
@@ -262,7 +233,6 @@ class Program
         if (stop.IsSet)
             return;
 
-        // Zjazd z drogi.
         bool blokadaKoncowa = false;
 
         try
@@ -283,14 +253,11 @@ class Program
             zjechaly[numerAuta - 1] = true;
         }
 
-        Interlocked.Increment(ref zakonczoneAuta);
-
         UstawKomunikat("Auto-" + numerAuta.ToString("D2") +
             " zjechalo z drogi.");
 
         Renderuj();
     }
-
     static void KontrolujDroge()
     {
         while (kontrolerDziala && !stop.IsSet)
@@ -298,9 +265,13 @@ class Program
             bool[] zajete = new bool[liczbaOdcinkow];
             bool naruszenie = false;
 
+            int numerAuta = 0;
+            int numerAutaPoprzedniego = 0;
+            int odcinek = -1;
+            int odcinekPoprzedni = -1;
+
             try
             {
-                // Odczyt wszystkich odcinkow w jednym momencie.
                 for (int i = 0; i < liczbaOdcinkow; i++)
                     Monitor.Enter(blokady[i], ref zajete[i]);
 
@@ -313,10 +284,31 @@ class Program
                         if (droga[i] >= poprzedniNumer)
                         {
                             naruszenie = true;
+
+                            numerAuta = droga[i];
+                            numerAutaPoprzedniego = poprzedniNumer;
+                            odcinek = i;
+                            odcinekPoprzedni = odcinekPoprzedni == -1
+                                ? -1
+                                : odcinekPoprzedni;
+
                             break;
                         }
 
                         poprzedniNumer = droga[i];
+                        odcinekPoprzedni = i;
+                    }
+                }
+
+                if (naruszenie)
+                {
+                    for (int i = 0; i < odcinek; i++)
+                    {
+                        if (droga[i] == numerAutaPoprzedniego)
+                        {
+                            odcinekPoprzedni = i;
+                            break;
+                        }
                     }
                 }
             }
@@ -333,18 +325,22 @@ class Program
             {
                 Interlocked.Increment(ref naruszenia);
 
-                UstawKomunikat("BLAD: Wykryto wyprzedzanie!");
+                UstawKomunikat(
+                    "BLAD: Auto-" + numerAuta.ToString("D2") +
+                    " na odcinku " + (odcinek + 1) +
+                    " wyprzedzilo Auto-" + numerAutaPoprzedniego.ToString("D2") +
+                    " na odcinku " + (odcinekPoprzedni + 1) + "!"
+                );
 
                 stop.Set();
                 Renderuj();
                 return;
             }
 
-            if (stop.Wait(10))
+            if (stop.Wait(50))
                 return;
         }
     }
-
     static void UstawKomunikat(string tekst)
     {
         lock (blokadaKonsoli)
@@ -352,7 +348,6 @@ class Program
             komunikat = tekst;
         }
     }
-
     static void Renderuj()
     {
         bool[] zajete = new bool[liczbaOdcinkow];
@@ -400,7 +395,7 @@ class Program
         for (int i = 0; i < liczbaOdcinkow; i++)
         {
             drogaTekst.Append(kopiaDrogi[i] == 0
-                ? "[--]"
+                ? "----"
                 : "[" + kopiaDrogi[i].ToString("D2") + "]");
         }
 
