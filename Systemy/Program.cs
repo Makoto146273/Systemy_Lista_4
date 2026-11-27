@@ -5,9 +5,9 @@ using System.Threading;
 
 class Program
 {
-    static void Main(string[] args)
+    static void Main()
     {
-        int liczbaWatkow = args.Length > 0 && int.TryParse(args[0], out int n) && n > 0 ? n : 8;
+        int liczbaWatkow = 8;
 
         List<int[]> wyniki = new List<int[]>();
         List<long> czasy = new List<long>();
