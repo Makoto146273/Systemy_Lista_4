@@ -51,7 +51,6 @@ class Program
         Console.WriteLine("=== PODSUMOWANIE ZADANIA 3 ===");
         Console.WriteLine("Naruszenia (reka za reke): " + naruszeniaOk);
         Console.WriteLine("Naruszenia (zwolnij przed zajeciem): " + naruszeniaZle);
-        WyswietlOdpowiedzi();
     }
 
     static int UruchomTryb(Tryb tryb)
@@ -300,14 +299,5 @@ class Program
             Console.SetCursorPosition(0, 12);
             Console.Write(kopiaKomunikatu.PadRight(90));
         }
-    }
-
-    static void WyswietlOdpowiedzi()
-    {
-        Console.WriteLine("\n=== ODPOWIEDZI NA PYTANIA ===");
-        Console.WriteLine("\n1. Jak watek kontrolny musi czytac stan, aby nie zglaszac falszywych naruszen?");
-        Console.WriteLine("Watek kontrolny musi pobrac spojna migawke (snapshot) pozycji wszystkich samochodow pod wspolna blokada (lock). Odczyt bez blokady moze zobaczyc niespojny stan: pozycje poprzednika sprzed ruchu i nastepnika juz po ruchu, co da falszywy alarm wyprzedzenia.");
-        Console.WriteLine("\n2. Co sie stanie, jesli samochod najpierw zwolni biezacy odcinek, a dopiero potem zajmie nastepny?");
-        Console.WriteLine("Miedzy zwolnieniem biezacego odcinka a zajeciem nastepnego powstaje okno czasowe, w ktorym kolejny samochod moze wejsc na zwolniony odcinek, a przy kolejce oczekujacych na nastepny odcinek nawet wyprzedzic poprzednika (Monitor.Enter nie gwarantuje scislej kolejnosci FIFO). Powoduje to realne naruszenia niezmiennika kolejnosci.");
     }
 }
