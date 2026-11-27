@@ -1,80 +1,86 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        int liczbaWatkow = 8;
+        int n = args.Length > 0 && int.TryParse(args[0], out int parsed) && parsed > 0 ? parsed : 8;
 
-        List<int[]> wyniki = new List<int[]>();
-        List<long> czasy = new List<long>();
+        Console.WriteLine("=== ZADANIE 1: WATKI NAZWANE I JOIN (N = " + n + ") ===");
+        UruchomSzczegolowo(n);
 
-        for (int powtorzenie = 1; powtorzenie <= 5; powtorzenie++)
+        Console.WriteLine("\n=== POROWNANIE KOLEJNOSCI (5 URUCHOMIEN) ===");
+        for (int proba = 1; proba <= 5; proba++)
         {
-            Thread[] watki = new Thread[liczbaWatkow];
+            var (kolejnosc, czasMs) = UruchomPorownanie(n);
+            Console.WriteLine("Proba " + proba + " (" + czasMs + " ms): " + string.Join(" ", kolejnosc));
+        }
 
-            List<int> kolejnosc = new List<int>();
-            object blokada = new object();
+        Console.WriteLine("\n=== ODPOWIEDZI NA PYTANIA ===");
+        Console.WriteLine("\n1. Z czego wynika roznica w kolejnosci wypisow miedzy uruchomieniami?");
+        Console.WriteLine("Kolejnoscia wykonywania watkow steruje niedeterministyczny planista systemu operacyjnego. Start() tylko zglasza watek jako gotowy, a Thread.Sleep(10) oznacza minimalny czas uspienia (zalezny od rozdzielczosci zegara systemowego, ok. 15.6 ms w Windows). Watki budza sie w roznej kolejnosci i rywalizuja o rdzenie CPU oraz dostep do konsoli.");
+        Console.WriteLine("\n2. Co sie dzieje po ustawieniu IsBackground = true i usunieciu Join, i dlaczego nie wolno tak konczyc watkow w projekcie?");
+        Console.WriteLine("Po zakonczeniu metody Main nie ma juz zadnego watku pierwszoplanowego, wiec CLR natychmiast zabija proces wraz ze wszystkimi watkami tla - nie zdaza one wykonac swoich krokow (wypisy sa urwane lub brak ich wcale). W projekcie jest to niedopuszczalne, poniewaz brutalne przerwanie watkow tla pomija bloki finally, nie zamyka zasobow i moze zostawic wspolny stan symulacji w niespojnym stanie. Watki nalezy zatrzymywac kontrolowanie i doczekac przez Join.");
+    }
 
-            Stopwatch stoper = Stopwatch.StartNew();
+    static void UruchomSzczegolowo(int n)
+    {
+        Thread[] watki = new Thread[n];
+        Stopwatch stoper = Stopwatch.StartNew();
 
-            for (int i = 0; i < liczbaWatkow; i++)
+        for (int i = 0; i < n; i++)
+        {
+            watki[i] = new Thread(() =>
             {
-                int numer = i + 1;
-
-                watki[i] = new Thread(() =>
+                Thread t = Thread.CurrentThread;
+                Console.WriteLine(t.Name + " (ManagedThreadId=" + t.ManagedThreadId + ") start");
+                for (int krok = 1; krok <= 5; krok++)
                 {
-                    for (int krok = 1; krok <= 5; krok++)
-                    {
-                        lock (blokada)
-                        {
-                            kolejnosc.Add(numer);
-                        }
-
-                        Thread.Sleep(10);
-                    }
-                });
-
-                watki[i].Name = "Auto-" + numer.ToString("D2");
-                watki[i].Start();
-            }
-
-            for (int i = 0; i < liczbaWatkow; i++)
-            {
-                watki[i].Join();
-            }
-
-            stoper.Stop();
-
-            wyniki.Add(kolejnosc.ToArray());
-            czasy.Add(stoper.ElapsedMilliseconds);
+                    Console.WriteLine("  " + t.Name + " (id=" + t.ManagedThreadId + ") - krok " + krok);
+                    Thread.Sleep(10);
+                }
+            });
+            watki[i].Name = "Auto-" + (i + 1).ToString("D2");
+            watki[i].Start();
         }
 
-        Console.WriteLine("\n          KOLEJNOSC WYKONYWANIA WATKOW\n");
+        foreach (Thread w in watki)
+            w.Join();
 
-        for (int i = 0; i < wyniki.Count; i++)
+        stoper.Stop();
+        Console.WriteLine("Laczny czas: " + stoper.ElapsedMilliseconds + " ms");
+    }
+
+    static (int[] kolejnosc, long czasMs) UruchomPorownanie(int n)
+    {
+        Thread[] watki = new Thread[n];
+        List<int> kolejnosc = new List<int>(n * 5);
+        object blokada = new object();
+        Stopwatch stoper = Stopwatch.StartNew();
+
+        for (int i = 0; i < n; i++)
         {
-            Console.Write("Proba " + (i + 1) + ": ");
-
-            foreach (int numer in wyniki[i])
+            int numer = i + 1;
+            watki[i] = new Thread(() =>
             {
-                Console.Write(numer + " ");
-            }
-
-            Console.WriteLine();
+                for (int krok = 1; krok <= 5; krok++)
+                {
+                    lock (blokada)
+                        kolejnosc.Add(numer);
+                    Thread.Sleep(10);
+                }
+            });
+            watki[i].Name = "Auto-" + numer.ToString("D2");
+            watki[i].Start();
         }
 
-        Console.WriteLine("\nCzasy wykonania:");
+        foreach (Thread w in watki)
+            w.Join();
 
-        for (int i = 0; i < czasy.Count; i++)
-        {
-            Console.WriteLine("Proba " + (i + 1) + ": " + czasy[i] + " ms");
-        }
-
-        Console.WriteLine("Kolejność wypisywania komunikatów jest róźna (często oprócz pierwszego kroku ze względu na kolejność uruchomienia wątków");
+        stoper.Stop();
+        return (kolejnosc.ToArray(), stoper.ElapsedMilliseconds);
     }
 }
