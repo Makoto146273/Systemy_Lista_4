@@ -4,76 +4,68 @@ using System.Threading;
 
 class Program
 {
-    const int LiczbaWatkow = 8;
-    const int Inkrementacje = 1_000_000;
-    const int LiczbaProb = 5;
+    const int liczbaWatkow = 8;
+    const int liczbaInkrementacji = 1_000_000;
+    const int liczbaProb = 5;
 
     static void Main()
     {
-        Console.WriteLine("Watki: " + LiczbaWatkow + ", inkrementacje/watek: " + Inkrementacje + ", oczekiwano: " + (LiczbaWatkow * Inkrementacje));
+        Console.WriteLine("Liczba watkow: " + liczbaWatkow);
+        Console.WriteLine("Inkrementacje na watek: " + liczbaInkrementacji);
+        Console.WriteLine("Oczekiwana wartosc licznika: " + (liczbaWatkow * liczbaInkrementacji));
 
-        var bez = Zmierz("Bez synchronizacji", ProbaBezSynchronizacji);
-        var zLock = Zmierz("Z lock", ProbaLock);
-        var zInterlocked = Zmierz("Z Interlocked", ProbaInterlocked);
+        Zmierz("BEZ SYNCHRONIZACJI", ProbaBezSynchronizacji);
+        Zmierz("Z UZYCIEM LOCK", ProbaLock);
+        Zmierz("Z UZYCIEM INTERLOCKED", ProbaInterlocked);
 
-        Console.WriteLine("\n=== TABELA WYNIKOW (srednia z " + LiczbaProb + " uruchomien) ===");
-        Console.WriteLine("Wersja             | Sredni wynik | Sredni czas (ms)");
-        Console.WriteLine("-------------------+--------------+-----------------");
-        Console.WriteLine($"Bez synchronizacji | {bez.srWynik,12:F0} | {bez.srCzasMs,16:F1}");
-        Console.WriteLine($"lock               | {zLock.srWynik,12:F0} | {zLock.srCzasMs,16:F1}");
-        Console.WriteLine($"Interlocked        | {zInterlocked.srWynik,12:F0} | {zInterlocked.srCzasMs,16:F1}");
-
-        Console.WriteLine("\n=== ODPOWIEDZI NA PYTANIA ===");
-        Console.WriteLine("\n1. Dlaczego licznik++ nie jest operacja atomowa? Kod IL i miejsce wejscia drugiego watku:");
-        Console.WriteLine("licznik++ sklada sie z 3 krokow: odczytu, dodania 1 i zapisu. W kodzie IL (dla pola w domknieciu lambdy):");
-        Console.WriteLine("  ldarg.0");
-        Console.WriteLine("  dup");
-        Console.WriteLine("  ldfld   int32 ...::licznik   (1. odczyt z pamieci)");
-        Console.WriteLine("  ldc.i4.1");
-        Console.WriteLine("  add                          (2. dodanie 1 na stosie/w rejestrze)");
-        Console.WriteLine("  <-- TU drugi watek moze wejsc pomiedzy i odczytac stara wartosc! -->");
-        Console.WriteLine("  stfld   int32 ...::licznik   (3. zapis do pamieci)");
-        Console.WriteLine("Jesli watek B wykona ldfld zanim watek A wykona stfld, oba odczytaja te sama wartosc, oba dodadza 1 i zapisza ten sam wynik - jedna inkrementacja ginie.");
-
-        Console.WriteLine("\n2. Dlaczego lock jest wolniejszy od Interlocked, a mimo to w projekcie bedzie potrzebny czesciej?");
-        Console.WriteLine("Interlocked.Increment mapuje sie na pojedyncza sprzetowa instrukcje procesora (np. LOCK XADD na x64), ktora blokuje na chwile tylko linie cache bez angazowania systemu operacyjnego. lock (Monitor.Enter/Exit) wymaga zarzadzania naglowkiem obiektu, bloku try/finally, a przy rywalizacji wielu watkow powoduje usypianie i budzenie watkow przez jadro OS (drogie przelaczenia kontekstu). Mimo to lock bedzie potrzebny czesciej, bo Interlocked dziala tylko na jednej prostej zmiennej, a w projekcie trzeba atomowo chronić cale sekcje krytyczne obejmujace wiele zmiennych, warunki i kolekcje.");
+        WyswietlWnioski();
     }
 
-    static (double srWynik, double srCzasMs) Zmierz(string nazwa, Func<int> jednaProba)
+    static long Zmierz(string tytul, Func<int> jednaProba)
     {
-        Console.WriteLine("\n--- " + nazwa + " ---");
-        long sumaWynikow = 0;
-        double sumaCzasu = 0;
+        long sumaCzasu = 0;
 
-        for (int p = 1; p <= LiczbaProb; p++)
+        Console.WriteLine("\n--- " + tytul + " ---");
+
+        for (int proba = 1; proba <= liczbaProb; proba++)
         {
             Stopwatch stoper = Stopwatch.StartNew();
-            int wynik = jednaProba();
+            int licznik = jednaProba();
             stoper.Stop();
 
-            sumaWynikow += wynik;
-            sumaCzasu += stoper.Elapsed.TotalMilliseconds;
-            Console.WriteLine($"  Proba {p}: licznik = {wynik}, czas = {stoper.Elapsed.TotalMilliseconds:F1} ms");
+            sumaCzasu += stoper.ElapsedMilliseconds;
+
+            Console.WriteLine(
+                "Proba " + proba +
+                ": licznik = " + licznik +
+                ", czas = " + stoper.ElapsedMilliseconds + " ms"
+            );
         }
 
-        return ((double)sumaWynikow / LiczbaProb, sumaCzasu / LiczbaProb);
+        long sredniCzas = sumaCzasu / liczbaProb;
+        Console.WriteLine("Sredni czas: " + sredniCzas + " ms");
+
+        return sredniCzas;
     }
 
     static int ProbaBezSynchronizacji()
     {
         int licznik = 0;
-        Thread[] watki = new Thread[LiczbaWatkow];
-        for (int i = 0; i < LiczbaWatkow; i++)
+        Thread[] watki = new Thread[liczbaWatkow];
+
+        for (int i = 0; i < liczbaWatkow; i++)
         {
             watki[i] = new Thread(() =>
             {
-                for (int j = 0; j < Inkrementacje; j++)
+                for (int j = 0; j < liczbaInkrementacji; j++)
                     licznik++;
             });
             watki[i].Start();
         }
-        foreach (Thread w in watki)
-            w.Join();
+
+        foreach (Thread watek in watki)
+            watek.Join();
+
         return licznik;
     }
 
@@ -81,37 +73,54 @@ class Program
     {
         int licznik = 0;
         object blokada = new object();
-        Thread[] watki = new Thread[LiczbaWatkow];
-        for (int i = 0; i < LiczbaWatkow; i++)
+        Thread[] watki = new Thread[liczbaWatkow];
+
+        for (int i = 0; i < liczbaWatkow; i++)
         {
             watki[i] = new Thread(() =>
             {
-                for (int j = 0; j < Inkrementacje; j++)
+                for (int j = 0; j < liczbaInkrementacji; j++)
                     lock (blokada)
                         licznik++;
             });
             watki[i].Start();
         }
-        foreach (Thread w in watki)
-            w.Join();
+
+        foreach (Thread watek in watki)
+            watek.Join();
+
         return licznik;
     }
 
     static int ProbaInterlocked()
     {
         int licznik = 0;
-        Thread[] watki = new Thread[LiczbaWatkow];
-        for (int i = 0; i < LiczbaWatkow; i++)
+        Thread[] watki = new Thread[liczbaWatkow];
+
+        for (int i = 0; i < liczbaWatkow; i++)
         {
             watki[i] = new Thread(() =>
             {
-                for (int j = 0; j < Inkrementacje; j++)
+                for (int j = 0; j < liczbaInkrementacji; j++)
                     Interlocked.Increment(ref licznik);
             });
             watki[i].Start();
         }
-        foreach (Thread w in watki)
-            w.Join();
+
+        foreach (Thread watek in watki)
+            watek.Join();
+
         return licznik;
+    }
+
+    static void WyswietlWnioski()
+    {
+        Console.WriteLine("\n========== ODPOWIEDZI NA PYTANIA ==========");
+
+        Console.WriteLine("\n1. Dlaczego operacja licznik++ nie jest atomowa? Gdzie moze wystapic przelaczenie watkow?");
+        Console.WriteLine("Operacja licznik++ sklada sie z kilku instrukcji: odczytania wartosci, dodania 1 i zapisania wyniku. Kod IL (dla pola w domknieciu lambdy): ldfld -> ldc.i4.1 -> add -> [TU drugi watek moze wejsc pomiedzy] -> stfld. Jesli drugi watek wykona ldfld zanim pierwszy wykona stfld, oba odczytaja te sama wartosc i zapisza ten sam wynik, przez co jedna inkrementacja zostanie utracona.");
+
+        Console.WriteLine("\n2. Dlaczego lock jest wolniejszy od Interlocked, a mimo to w projekcie bedzie potrzebny czesciej?");
+        Console.WriteLine("Interlocked.Increment wykorzystuje pojedyncza sprzetowa instrukcje procesora (np. LOCK XADD) bez angazowania systemu operacyjnego, natomiast lock (Monitor.Enter/Exit) ma narzut zarzadzania blokada i przy rywalizacji usypia watki przez jadro OS (przelaczenia kontekstu). Mimo to lock bedzie potrzebny czesciej, poniewaz Interlocked obsluguje tylko pojedyncze proste operacje na jednej zmiennej, a lock pozwala atomowo zabezpieczyc cale sekcje krytyczne na wielu zmiennych i strukturach.");
     }
 }
