@@ -57,9 +57,9 @@ class Program
         Console.WriteLine("\n========== ODPOWIEDZI NA PYTANIA ==========");
 
         Console.WriteLine("\n1. Z czego wynika roznica w kolejnosci wypisow miedzy uruchomieniami?");
-        Console.WriteLine("Kolejnosc wykonywania watkow jest rozna (czesto oprocz pierwszego kroku ze wzgledu na kolejnosc wywolan Start), poniewaz steruje nia niedeterministyczny planista systemu operacyjnego, a Thread.Sleep(10) usypia watek na co najmniej 10 ms i watki budza sie w roznej kolejnosci.");
+        Console.WriteLine("Kolejnosc wykonywania watkow jest rozna (czesto oprocz pierwszego kroku ze wzgledu na kolejnosc wywolan Start), poniewaz steruje nia planista systemu operacyjnego, a Thread.Sleep(10) usypia watek na co najmniej 10 ms i watki budza sie w roznej kolejnosci.");
 
         Console.WriteLine("\n2. Co sie dzieje po ustawieniu IsBackground = true i usunieciu Join? Dlaczego nie wolno tak konczyc watkow w projekcie?");
-        Console.WriteLine("Gdy watek glowny (Main) sie konczy i nie ma juz zadnego watku pierwszoplanowego, CLR natychmiast zamyka proces i zabija wszystkie watki tla bez dokonczenia ich pracy. W projekcie nie wolno tak robic, poniewaz pomija to bloki finally, nie zamyka zasobow i moze zostawic wspolne dane w niespojnym stanie.");
+        Console.WriteLine("Gdy watek glowny (Main) sie konczy i nie ma juz zadnego watku pierwszoplanowego, CLR natychmiast zamyka proces i zabija wszystkie watki tla bez dokonczenia ich pracy. W przypadku tego projektu program by sie po prostu od razu zakonczyl.");
     }
 }
