@@ -15,9 +15,9 @@ class Program
 
         Console.WriteLine("\n=== ODPOWIEDZI NA PYTANIA ===");
         Console.WriteLine("\n1. Jak watek kontrolny musi czytac stan, aby nie zglaszac falszywych naruszen?");
-        Console.WriteLine("Musi odczytac spojna migawke (snapshot) pozycji wszystkich aut pod wspolna blokada (lock). Bez tego moglby odczytac pozycje poprzednika sprzed ruchu i nastepnika juz po ruchu, zglaszajac falszywe wyprzedzenie.");
+        Console.WriteLine("Musi odczytac pozycje wszystkich aut pod wspolna blokada (lock). Bez tego moglby odczytac pozycje poprzednika sprzed ruchu i nastepnika juz po ruchu, zglaszajac falszywe wyprzedzenie.");
         Console.WriteLine("\n2. Co sie stanie, jesli samochod najpierw zwolni biezacy odcinek, a dopiero potem zajmie nastepny?");
-        Console.WriteLine("Powstaje okno czasowe miedzy zwolnieniem biezacego a zajeciem nastepnego odcinka. Kolejne auto moze wejsc na zwolniony odcinek i wyprzedzic poprzednika w kolejce do nastepnego (Monitor.Enter nie jest scisle FIFO), co widac po rosnacym liczniku naruszen.");
+        Console.WriteLine("Powstaje okno czasowe miedzy zwolnieniem biezacego a zajeciem nastepnego odcinka. Kolejne auto moze wejsc na zwolniony odcinek i wyprzedzic poprzednika w kolejce do nastepnego, co widac po rosnacym liczniku naruszen.");
     }
 
     static int UruchomSymulacje(bool rekaZaReke)
