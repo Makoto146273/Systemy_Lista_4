@@ -109,15 +109,17 @@ class Program
             int id = i;
             auta[i] = new Thread(() =>
             {
-                int min = Math.Min(Pierwszy[id], Drugi[id]);
-                int max = Math.Max(Pierwszy[id], Drugi[id]);
+                int a = Pierwszy[id];
+                int b = Drugi[id];
+                int min = Math.Min(a, b);
+                int max = Math.Max(a, b);
                 bool maMin = false, maMax = false;
                 try
                 {
                     Monitor.Enter(zasoby[min], ref maMin);
                     Thread.Sleep(50);
                     Monitor.Enter(zasoby[max], ref maMax);
-                    Console.WriteLine("  Auto-" + Nazwy[id] + " przejechalo (" + Nazwy[min] + " -> " + Nazwy[max] + ")");
+                    Console.WriteLine("  Auto-" + Nazwy[id] + " przejechalo: " + Nazwy[a] + " -> " + Nazwy[b] + " (kolejnosc blokad: " + Nazwy[min] + ", " + Nazwy[max] + ")");
                 }
                 finally
                 {
@@ -163,7 +165,7 @@ class Program
                         Monitor.TryEnter(zasoby[b], 100, ref maB);
                         if (maB)
                         {
-                            Console.WriteLine("  Auto-" + Nazwy[id] + " przejechalo (" + Nazwy[a] + " -> " + Nazwy[b] + ")");
+                            Console.WriteLine("  Auto-" + Nazwy[id] + " przejechalo: " + Nazwy[a] + " -> " + Nazwy[b]);
                             return;
                         }
                     }
