@@ -5,7 +5,6 @@ using System.Threading;
 class Program
 {
     static readonly string[] Nazwy = { "N", "E", "S", "W" };
-    static readonly int[] Pierwszy = { 0, 1, 2, 3 };
     static readonly int[] Drugi = { 3, 0, 1, 2 };
 
     static void Main()
@@ -25,30 +24,22 @@ class Program
     {
         Console.WriteLine("--- 1. ZAKLESZCZENIE I WATEK-STRAZNIK ---");
 
-        object[] zasoby = UtworzZasoby();
         object stanLock = new object();
         int[] trzyma = { -1, -1, -1, -1 };
         int[] czekaNa = { -1, -1, -1, -1 };
         int ukonczone = 0;
         long ostatniPostep = Stopwatch.GetTimestamp();
 
-        for (int i = 0; i < 4; i++)
+        UruchomAuta((id, a, b, zasoby) =>
         {
-            int id = i;
-            Thread auto = new Thread(() =>
+            lock (zasoby[a])
             {
-                int a = Pierwszy[id];
-                int b = Drugi[id];
-                bool maA = false, maB = false;
-                try
+                lock (stanLock) trzyma[id] = a;
+                Thread.Sleep(50);
+                lock (stanLock) czekaNa[id] = b;
+
+                lock (zasoby[b])
                 {
-                    Monitor.Enter(zasoby[a], ref maA);
-                    lock (stanLock) trzyma[id] = a;
-
-                    Thread.Sleep(50);
-
-                    lock (stanLock) czekaNa[id] = b;
-                    Monitor.Enter(zasoby[b], ref maB);
                     lock (stanLock)
                     {
                         czekaNa[id] = -1;
@@ -56,16 +47,8 @@ class Program
                         ostatniPostep = Stopwatch.GetTimestamp();
                     }
                 }
-                finally
-                {
-                    if (maB) Monitor.Exit(zasoby[b]);
-                    if (maA) Monitor.Exit(zasoby[a]);
-                }
-            });
-            auto.Name = "Auto-" + Nazwy[id];
-            auto.IsBackground = true;
-            auto.Start();
-        }
+            }
+        }, wTle: true);
 
         Thread straznik = new Thread(() =>
         {
@@ -100,68 +83,38 @@ class Program
     {
         Console.WriteLine("\n--- 2. GLOBALNA KOLEJNOSC BLOKAD (N=0 < E=1 < S=2 < W=3) ---");
 
-        object[] zasoby = UtworzZasoby();
-        Thread[] auta = new Thread[4];
-        Stopwatch stoper = Stopwatch.StartNew();
-
-        for (int i = 0; i < 4; i++)
+        long czasMs = UruchomAuta((id, a, b, zasoby) =>
         {
-            int id = i;
-            auta[i] = new Thread(() =>
+            int min = Math.Min(a, b);
+            int max = Math.Max(a, b);
+
+            lock (zasoby[min])
             {
-                int a = Pierwszy[id];
-                int b = Drugi[id];
-                int min = Math.Min(a, b);
-                int max = Math.Max(a, b);
-                bool maMin = false, maMax = false;
-                try
-                {
-                    Monitor.Enter(zasoby[min], ref maMin);
-                    Thread.Sleep(50);
-                    Monitor.Enter(zasoby[max], ref maMax);
+                Thread.Sleep(50);
+                lock (zasoby[max])
                     Console.WriteLine("  Auto-" + Nazwy[id] + " przejechalo: " + Nazwy[a] + " -> " + Nazwy[b] + " (kolejnosc blokad: " + Nazwy[min] + ", " + Nazwy[max] + ")");
-                }
-                finally
-                {
-                    if (maMax) Monitor.Exit(zasoby[max]);
-                    if (maMin) Monitor.Exit(zasoby[min]);
-                }
-            });
-            auta[i].Name = "Auto-" + Nazwy[id];
-            auta[i].Start();
-        }
+            }
+        });
 
-        foreach (Thread auto in auta)
-            auto.Join();
-
-        stoper.Stop();
-        Console.WriteLine("Wszystkie auta przejechaly bez zakleszczenia w " + stoper.ElapsedMilliseconds + " ms.");
+        Console.WriteLine("Wszystkie auta przejechaly bez zakleszczenia w " + czasMs + " ms.");
     }
 
     static void PoprawkaTryEnter()
     {
         Console.WriteLine("\n--- 3. MONITOR.TRYENTER Z LIMITEM CZASU I WYCOFANIEM ---");
 
-        object[] zasoby = UtworzZasoby();
-        Thread[] auta = new Thread[4];
         int wycofania = 0;
-        Stopwatch stoper = Stopwatch.StartNew();
 
-        for (int i = 0; i < 4; i++)
+        long czasMs = UruchomAuta((id, a, b, zasoby) =>
         {
-            int id = i;
-            auta[i] = new Thread(() =>
+            while (true)
             {
-                int a = Pierwszy[id];
-                int b = Drugi[id];
-
-                while (true)
+                lock (zasoby[a])
                 {
-                    bool maA = false, maB = false;
+                    Thread.Sleep(50);
+                    bool maB = false;
                     try
                     {
-                        Monitor.Enter(zasoby[a], ref maA);
-                        Thread.Sleep(50);
                         Monitor.TryEnter(zasoby[b], 100, ref maB);
                         if (maB)
                         {
@@ -172,29 +125,44 @@ class Program
                     finally
                     {
                         if (maB) Monitor.Exit(zasoby[b]);
-                        if (maA) Monitor.Exit(zasoby[a]);
                     }
-
-                    Interlocked.Increment(ref wycofania);
-                    Thread.Sleep(Random.Shared.Next(10, 60));
                 }
-            });
-            auta[i].Name = "Auto-" + Nazwy[id];
-            auta[i].Start();
-        }
 
-        foreach (Thread auto in auta)
-            auto.Join();
+                Interlocked.Increment(ref wycofania);
+                Thread.Sleep(Random.Shared.Next(10, 60));
+            }
+        });
 
-        stoper.Stop();
-        Console.WriteLine("Wszystkie auta przejechaly w " + stoper.ElapsedMilliseconds + " ms (liczba wycofan: " + wycofania + ").");
+        Console.WriteLine("Wszystkie auta przejechaly w " + czasMs + " ms (liczba wycofan: " + wycofania + ").");
     }
 
-    static object[] UtworzZasoby()
+    static long UruchomAuta(Action<int, int, int, object[]> jazda, bool wTle = false)
     {
         object[] zasoby = new object[4];
         for (int i = 0; i < 4; i++)
             zasoby[i] = new object();
-        return zasoby;
+
+        Thread[] auta = new Thread[4];
+        Stopwatch stoper = Stopwatch.StartNew();
+
+        for (int i = 0; i < 4; i++)
+        {
+            int id = i;
+            int a = id;
+            int b = Drugi[id];
+            auta[i] = new Thread(() => jazda(id, a, b, zasoby));
+            auta[i].Name = "Auto-" + Nazwy[id];
+            auta[i].IsBackground = wTle;
+            auta[i].Start();
+        }
+
+        if (!wTle)
+        {
+            foreach (Thread auto in auta)
+                auto.Join();
+        }
+
+        stoper.Stop();
+        return stoper.ElapsedMilliseconds;
     }
 }
