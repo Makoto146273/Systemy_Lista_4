@@ -130,6 +130,9 @@ class Program
         int zmianyMnoznika = 0;
         int przelaczeniaPauzy = 0;
 
+        Console.WriteLine("\nRealny (ms) | Teraz (ms) | Mnoznik | Stan");
+        Console.WriteLine("------------+------------+---------+-------");
+
         while (stoper.ElapsedMilliseconds < CzasTestuMs)
         {
             Thread.Sleep(InterwalZmianMs);
@@ -147,6 +150,9 @@ class Program
                 pauza = !pauza;
                 przelaczeniaPauzy++;
             }
+
+            string stan = pauza ? "PAUZA" : "DZIALA";
+            Console.WriteLine($"{stoper.ElapsedMilliseconds,11} | {zegar.Teraz,10} | {nowyMnoznik,7:F2} | {stan}");
         }
 
         if (pauza)
