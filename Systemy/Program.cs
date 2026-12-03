@@ -24,7 +24,7 @@ class Program
 
         Console.WriteLine("\n=== ODPOWIEDZI NA PYTANIA ===");
         Console.WriteLine("\n1. Wersja A bez volatile w Release (czy watek zobaczyl wznowienie: " + (widzialBezVolatile ? "TAK" : "NIE") + "):");
-        Console.WriteLine("Bez volatile kompilator JIT w Release wyciaga odczyt flagi przed petle do rejestru CPU (hoisting). Watek sprawdza w kolko stara kopie w rejestrze zamiast pamieci i nie widzi wznowienia.");
+        Console.WriteLine("Bez volatile kompilator w Release wczytuje wartosc zmiennej do rejestru CPU. Watek sprawdza w kolko stara kopie w rejestrze zamiast pamieci i nie widzi incrementacji.");
         Console.WriteLine("\n2. Wersja C z if zamiast while (czy watek wyszedl mimo aktywnej pauzy: " + (bladIf ? "TAK" : "NIE") + "):");
         Console.WriteLine("Gdy Monitor.Wait jest w if zamiast while, watek po obudzeniu nie sprawdza ponownie warunku pauzy. Przy falszywym wybudzeniu lub sygnale mimo aktywnej pauzy zacznie prace za wczesnie.");
     }
@@ -94,7 +94,6 @@ class Program
         pauzaBezVolatile = false;
         bool zakonczyl = w.Join(1000);
 
-        Console.WriteLine("\nTest A bez volatile w Release - watek zakonczyl sie: " + (zakonczyl ? "TAK" : "NIE (zawieszony)"));
         return zakonczyl;
     }
 
@@ -121,7 +120,6 @@ class Program
             Monitor.PulseAll(blokada);
         w.Join();
 
-        Console.WriteLine("Test C z if zamiast while - watek wyszedl mimo pauzy: " + (blad ? "TAK (blad!)" : "NIE"));
         return blad;
     }
 }
