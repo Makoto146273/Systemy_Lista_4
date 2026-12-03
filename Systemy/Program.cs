@@ -31,7 +31,7 @@ public sealed class ZegarSymulacji
         }
         set
         {
-            if (value < 1.0 || value > 2.0)
+            if (value < 0.5 || value > 2.0)
                 throw new ArgumentOutOfRangeException(nameof(value));
 
             lock (blokada)
@@ -130,6 +130,8 @@ class Program
         int zmianyMnoznika = 0;
         int przelaczeniaPauzy = 0;
 
+        double[] mnozniki = { 0.5, 1.0, 1.5, 2.0 };
+
         Console.WriteLine("\nRealny (ms) | Teraz (ms) | Mnoznik | Stan");
         Console.WriteLine("------------+------------+---------+-------");
 
@@ -137,7 +139,7 @@ class Program
         {
             Thread.Sleep(InterwalZmianMs);
 
-            double nowyMnoznik = 1.0 + Random.Shared.NextDouble();
+            double nowyMnoznik = mnozniki[Random.Shared.Next(mnozniki.Length)];
             zegar.Mnoznik = nowyMnoznik;
             zmianyMnoznika++;
 
@@ -152,7 +154,7 @@ class Program
             }
 
             string stan = pauza ? "PAUZA" : "DZIALA";
-            Console.WriteLine($"{stoper.ElapsedMilliseconds,11} | {zegar.Teraz,10} | {nowyMnoznik,7:F2} | {stan}");
+            Console.WriteLine($"{stoper.ElapsedMilliseconds,11} | {zegar.Teraz,10} | {nowyMnoznik,7:F1} | {stan}");
         }
 
         if (pauza)
