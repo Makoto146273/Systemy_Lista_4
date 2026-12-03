@@ -54,25 +54,25 @@ Każde zadanie znajduje się na osobnym branchu (`Zad1`–`Zad7`, dodatkowo `Zad
 ## Odpowiedzi na pytania kontrolne
 
 ### 1. Czym różni się wątek pierwszoplanowy od wątku tła i jak wpływa to na zakończenie procesu?
-Wątek pierwszoplanowy (`IsBackground = false`, domyślny dla `Thread`) utrzymuje proces przy życiu — CLR zamknie proces dopiero po zakończeniu wszystkich wątków pierwszoplanowych. Wątek tła (`IsBackground = true`) nie blokuje zamknięcia procesu: gdy zakończą się wszystkie wątki pierwszoplanowe (w tym `Main`), środowisko uruchomieniowe natychmiast przerywa wątki tła bez wykonania bloków `finally` i bez zwalniania zasobów. Dlatego w projekcie wątków nie kończy się jako wątków tła, tylko zatrzymuje kontrolowanie i doczekuje przez `Join()`.
+Wątek pierwszoplanowy utrzymuje proces przy życiu i zamknie go dopiero po zakończeniu wszystkich wątków pierwszoplanowych. Wątek tła nie blokuje zamknięcia procesu: gdy zakończą się wszystkie wątki pierwszoplanowe, środowisko uruchomieniowe natychmiast przerywa wątki tła.
 
 ### 2. Na czym polega wyścig? Podaj przykład z Twojego kodu, który go eliminuje.
-Wyścig (*race condition*) polega na tym, że co najmniej dwa wątki równocześnie korzystają ze wspólnych danych (co najmniej jeden je zapisuje) bez synchronizacji, przez co wynik zależy od nieprzewidywalnej kolejności przełączania wątków.  
+Wyścig polega na tym, że wątki równocześnie korzystają ze wspólnych danych bez synchronizacji, przez co wynik zależy od nieprzewidywalnej kolejności przełączania wątków.  
 Przykłady z kodu:
 - w `Zad2`: `licznik++` bez synchronizacji traci inkrementacje — eliminuje to `Interlocked.Increment(ref licznik)` albo `lock (blokada) { licznik++; }`;
 - w `Zad3`: odczyt i aktualizacja tablicy `pozycje` pod wspólnym `lock (stanLock)` eliminuje wyścig powodujący fałszywe naruszenia w wątku kontrolnym.
 
 ### 3. Wymień cztery warunki Coffmana i wskaż, który łamie Twoje rozwiązanie zadania 4.
 Cztery warunki Coffmana:
-1. **Wzajemne wykluczanie** — zasób może w danej chwili używać tylko jeden wątek.
-2. **Przetrzymywanie i oczekiwanie** — wątek trzyma co najmniej jeden zasób i czeka na kolejny.
-3. **Brak wywłaszczania** — zasobu nie można odebrać wątkowi siłowo; zwalnia go sam.
-4. **Cykliczne oczekiwanie** — istnieje zamknięty cykl wątków czekających na zasoby trzymane przez kolejne wątki.
+1. Wzajemne wykluczanie — zasób może w danej chwili używać tylko jeden wątek.
+2. Przetrzymywanie i oczekiwanie — wątek trzyma co najmniej jeden zasób i czeka na kolejny.
+3. Brak wywłaszczania — zasobu nie można odebrać wątkowi siłowo; zwalnia go sam.
+4. Cykliczne oczekiwanie — istnieje zamknięty cykl wątków czekających na zasoby trzymane przez kolejne wątki.
 
-Rozwiązanie z globalną kolejnością blokad (`N=0 < E=1 < S=2 < W=3`) łamie **cykliczne oczekiwanie** (wszystkie wątki rezerwują zasoby w rosnącej kolejności numerów, więc cykl w grafie oczekiwań jest niemożliwy). Drugie rozwiązanie (`Monitor.TryEnter` z limitem czasu i wycofaniem) łamie **przetrzymywanie i oczekiwanie** (gdy drugi zasób jest zajęty, wątek zwalnia pierwszy).
+Rozwiązanie z globalną kolejnością blokad (`N=0 < E=1 < S=2 < W=3`) łamie cykliczne oczekiwanie (wszystkie wątki rezerwują zasoby w rosnącej kolejności numerów, więc cykl w grafie oczekiwań jest niemożliwy). Drugie rozwiązanie (`Monitor.TryEnter` z limitem czasu i wycofaniem) łamie przetrzymywanie i oczekiwanie (gdy drugi zasób jest zajęty, wątek zwalnia pierwszy).
 
 ### 4. Dlaczego `volatile` nie zastępuje `lock` przy operacji `licznik++`?
-`volatile` gwarantuje jedynie widoczność pojedynczych odczytów i zapisów w pamięci (zapobiega trzymaniu wartości w rejestrze CPU), ale nie czyni operacji złożonej atomową. `licznik++` składa się z trzech osobnych kroków: odczytu, dodania `1` i zapisu (`ldfld` → `add` → `stfld`). Nawet z `volatile` dwa wątki mogą odczytać tę samą aktualną wartość, oba dodać `1` i oba zapisać ten sam wynik, tracąc jedną inkrementację. Do atomowości potrzebny jest `Interlocked.Increment` lub `lock`.
+`volatile` gwarantuje jedynie widoczność pojedynczych odczytów i zapisów w pamięci (zapobiega trzymaniu wartości w rejestrze CPU), ale nie czyni operacji złożonej atomową.
 
 ### 5. Jak `ZegarSymulacji` zachowuje monotoniczność przy zmianie mnożnika?
-Zamiast liczyć czas jako `czasRzeczywisty * Mnoznik` (co przy zmniejszeniu mnożnika cofałoby zegar, a przy zwiększeniu powodowało przeskok do przodu), `ZegarSymulacji` akumuluje czas odcinkami w polu `zakumulowanyMs` względem punktu odniesienia `ostatniTick`. Przed każdą zmianą `Mnoznik`, przed `Pauza()` oraz przy odczycie `Teraz` wywoływane jest `Aktualizuj()`, które dolicza wyłącznie upływ od ostatniego punktu pomnożony przez stary mnożnik (`deltaMs * mnoznik`) i przesuwa `ostatniTick` na bieżący `Stopwatch.GetTimestamp()`. Przy `Wznow()` aktualizowany jest wyłącznie `ostatniTick` (czas pauzy jest pomijany), a wspólny `lock` gwarantuje spójny, monotoniczny odczyt dla wszystkich wątków.
+`ZegarSymulacji` akumuluje czas odcinkami względem punktu odniesienia. Przed każdą zmianą `Mnoznik`, przed `Pauza()` oraz przy odczycie `Teraz` wywoływane jest `Aktualizuj()`, które dolicza wyłącznie upływ od ostatniego punktu pomnożony przez stary mnożnik i przesuwa `ostatniTick` na bieżący `Stopwatch.GetTimestamp()`. Przy `Wznow()` aktualizowany jest wyłącznie `ostatniTick` (czas pauzy jest pomijany).
