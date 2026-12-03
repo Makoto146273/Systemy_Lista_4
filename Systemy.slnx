@@ -1,3 +1,6 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="WYNIKI.md" />
+  </Folder>
   <Project Path="Systemy/Systemy.csproj" />
 </Solution>
