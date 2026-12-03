@@ -23,16 +23,15 @@ class Program
         Console.WriteLine($"Monitor.TryEnter + backoff | {wynikTryEnter.przejazdy,9} | {wynikTryEnter.naSekunde,21:F1} | {wynikTryEnter.wycofania,9}");
 
         Console.WriteLine("\n=== UZASADNIENIE BRAKU ZAKLESZCZENIA ===");
-        Console.WriteLine("\n1. Globalna kolejnosc blokad (hierarchia zasobow 0 < 1 < 2 < 3 < 4):");
-        Console.WriteLine("Kazdy watek przed zajeciem blokad sortuje indeksy potrzebnych segmentow rosnaco (np. trasa [3, 4, 0] jest blokowana jako 0 -> 3 -> 4). Gdyby powstal cykl oczekiwan T1 -> T2 -> ... -> Tk -> T1, numery blokad musialyby spelniac r1 < r2 < ... < rk < r1, co jest sprzecznoscia. Zlamany zostaje warunek cyklicznego oczekiwania Coffmana.");
+        Console.WriteLine("\n1. Globalna kolejnosc blokad:");
+        Console.WriteLine("Kazdy watek przed zajeciem blokad sortuje indeksy potrzebnych segmentow rosnaco. Gdyby powstal cykl oczekiwan T1 -> T2 -> ... -> Tk -> T1, numery blokad musialyby spelniac r1 < r2 < ... < rk < r1, co jest sprzecznoscia. Zlamany zostaje warunek cyklicznego oczekiwania Coffmana.");
         Console.WriteLine("\n2. Monitor.TryEnter z limitem czasu i losowym wycofaniem:");
-        Console.WriteLine("Watek nigdy nie czeka bezterminowo na kolejny segment trzymajac poprzednie - po przekroczeniu limitu czasu zwalnia wszystkie zajete dotad segmenty, odczekuje losowy czas (ograniczajac livelock) i probuje ponownie. Tym samym trwale zakleszczenie jest niemozliwe.");
+        Console.WriteLine("Watek nigdy nie czeka bezterminowo na kolejny segment trzymajac poprzednie - po przekroczeniu limitu czasu zwalnia wszystkie zajete dotad segmenty, odczekuje losowy czas i probuje ponownie. Tym samym trwale zakleszczenie jest niemozliwe.");
     }
 
     static (int przejazdy, double naSekunde, int wycofania) TestStrategii(bool globalnaKolejnosc)
     {
         string nazwa = globalnaKolejnosc ? "Globalna kolejnosc blokad" : "Monitor.TryEnter + backoff";
-        Console.WriteLine("--- Test: " + nazwa + " ---");
 
         object[] segmenty = new object[LiczbaSegmentow];
         for (int i = 0; i < LiczbaSegmentow; i++)
@@ -80,8 +79,7 @@ class Program
 
         stoper.Stop();
         double naSekunde = przejazdy * 1000.0 / stoper.ElapsedMilliseconds;
-        Console.WriteLine($"  Przejazdy: {przejazdy}, przepustowosc: {naSekunde:F1} aut/s, wycofania: {wycofania}");
-
+       
         return (przejazdy, naSekunde, wycofania);
     }
 
