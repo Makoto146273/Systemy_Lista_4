@@ -176,6 +176,6 @@ class Program
         Console.WriteLine("Przeskoki do przodu:       " + przeskokiDoPrzodu);
 
         Console.WriteLine("\n=== WNIOSKI ===");
-        Console.WriteLine("ZegarSymulacji akumuluje czas odcinkami (zakumulowanyMs += delta * mnoznik) przed kazda zmiana mnoznika i przed pauza, a przy wznowieniu zeruje punkt odniesienia (ostatniTick = Stopwatch.GetTimestamp()). Dzieki temu zmiana mnoznika wplywa tylko na przyszly czas, pauza nie powoduje przeskoku po wznowieniu, a wspolny lock gwarantuje spojny i monotoniczny odczyt dla wszystkich watkow.");
+        Console.WriteLine("ZegarSymulacji akumuluje czas odcinkami przed kazda zmiana mnoznika i przed pauza, a przy wznowieniu zeruje punkt odniesienia. Dzieki temu zmiana mnoznika wplywa tylko na przyszly czas, pauza nie powoduje przeskoku po wznowieniu, a wspolny lock gwarantuje spojny i monotoniczny odczyt dla wszystkich watkow.");
     }
 }
